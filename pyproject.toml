@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "txnstream"
+version = "0.1.0"
+description = "Kafka + Spark Structured Streaming reference pipeline for card transactions: fraud rules and real-time data marts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pyspark>=3.5,<4"]
+
+[project.optional-dependencies]
+kafka = ["kafka-python>=2.0.2"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

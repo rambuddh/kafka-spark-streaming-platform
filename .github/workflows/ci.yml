@@ -1,0 +1,26 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Demo (file source, no Kafka)
+        run: |
+          PYTHONPATH=src python -m txnstream.producer --out-dir data/incoming --n 3000
+          PYTHONPATH=src python -m txnstream.job --source files:data/incoming --out data/lake --available-now
+          python - <<'PY'
+          from pyspark.sql import SparkSession
+          s = SparkSession.builder.getOrCreate()
+          for rule in ["velocity", "card_testing", "impossible_travel", "high_amount"]:
+              s.read.parquet(f"data/lake/alerts/{rule}").show(truncate=False)
+          PY
