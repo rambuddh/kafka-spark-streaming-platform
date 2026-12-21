@@ -43,9 +43,16 @@ def validate(txns: DataFrame) -> DataFrame:
 
 
 def deduplicate(txns: DataFrame, cfg: RuleConfig = RuleConfig()) -> DataFrame:
-    """At-least-once producers can resend: keep the first copy of each txn_id
-    seen within the watermark (bounded state, unlike a plain dropDuplicates)."""
-    return txns.withWatermark("event_time", cfg.watermark).dropDuplicatesWithinWatermark(["txn_id"])
+    """At-least-once producers can resend: keep the first copy of each txn_id.
+
+    Streaming: dedupe within the event-time watermark, so state stays bounded
+    (a plain dropDuplicates would remember every txn_id forever). The watermark
+    set here is also what the downstream windowed rules rely on.
+    Batch: a plain dropDuplicates (Spark only supports the watermark variant on streams).
+    """
+    if txns.isStreaming:
+        return txns.withWatermark("event_time", cfg.watermark).dropDuplicatesWithinWatermark(["txn_id"])
+    return txns.dropDuplicates(["txn_id"])
 
 
 # --- fraud rules --------------------------------------------------------------
